@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Pitas Worldwide | Streetwear</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet"/>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #000; color: #fff; overflow-x: hidden; }
+        .hero-gradient { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 100%); }
+        
+        .perspective-container {
+            perspective: 2000px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        #draggable-logo {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform-style: preserve-3d;
+            will-change: transform;
+            transition: transform 0.1s ease-out;
+        }
+
+        #draggable-logo:active { cursor: grabbing; }
+
+        .logo-svg {
+            width: 240px; 
+            height: auto;
+            filter: drop-shadow(0 0 15px rgba(255,255,255,0.1));
+        }
+
+        @media (min-width: 768px) {
+            .logo-svg { width: 420px; } 
+        }
+
+        .logo-svg path {
+            fill: url(#chromeGradient);
+        }
+
+        .brand-logo { font-weight: 900; letter-spacing: -0.05em; text-transform: uppercase; }
+        .nav-link { font-weight: 700; letter-spacing: 0.2em; font-size: 11px; text-transform: uppercase; }
+        .status-bar { letter-spacing: 0.3em; font-size: 9px; text-transform: uppercase; }
+        
+        .user-greeting { text-transform: none !important; letter-spacing: 0.1em; }
+
+        #toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #fff;
+            color: #000;
+            padding: 12px 24px;
+            border-radius: 2px;
+            z-index: 200;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        #toast.visible {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        #cart-drawer {
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #cart-drawer.open {
+            transform: translateX(0);
+        }
+        
+        #auth-modal {
+            opacity: 0;
+            display: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .overlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .auth-input {
+            background: transparent;
+            border: 1px solid #27272a;
+            padding: 12px;
+            padding-right: 40px;
+            width: 100%;
+            margin-bottom: 1rem;
+            color: white;
+            font-size: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+            text-transform: none;
+        }
+        .auth-input:focus {
+            border-color: #fff;
+        }
+
+        .password-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 14px;
+            cursor: pointer;
+            color: #71717a;
+            transition: color 0.2s;
+        }
+
+        .toggle-password:hover {
+            color: #fff;
+        }
+
+        .close-auth-btn {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            color: #71717a;
+            transition: color 0.2s, transform 0.2s;
+        }
+        .close-auth-btn:hover {
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+        #profile-dropdown {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 0.5rem;
+            background: #09090b;
+            border: 1px solid #27272a;
+            width: 180px;
+            z-index: 60;
+        }
+        #profile-dropdown.show {
+            display: block;
+        }
+        .dropdown-item {
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 10px;
+            color: #a1a1aa;
+            transition: all 0.2s;
+            border-bottom: 1px solid #18181b;
+        }
+        .dropdown-item:hover {
+            background: #fff;
+            color: #000;
+        }
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .loading-spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #000;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Admin Table Styles */
+        .admin-table th { font-size: 9px; text-transform: uppercase; color: #71717a; text-align: left; padding: 12px; border-bottom: 1px solid #27272a; }
+        .admin-table td { font-size: 11px; padding: 12px; border-bottom: 1px solid #18181b; }
+
+        .admin-tab.active { border-color: white; color: white; }
+        .admin-section { display: none; }
+        .admin-section.active { display: block; }
+
+        /* Custom File Upload Styling */
+        .file-upload-wrapper {
+            position: relative;
+            border: 1px dashed #27272a;
+            padding: 20px;
+            text-align: center;
+            transition: border-color 0.2s;
+            margin-bottom: 1rem;
+        }
+        .file-upload-wrapper:hover {
+            border-color: #fff;
+        }
+
+        /* --- PRODUCT CARD EFFECTS --- */
+        .product-card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+            overflow: hidden;
+        }
+        
+        .product-card:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .product-image-container {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .product-image {
+            transition: transform 0.8s cubic-bezier(0.23, 1, 0.32, 1), filter 0.5s ease;
+        }
+
+        .product-card:hover .product-image {
+            transform: scale(1.1);
+            filter: grayscale(0%);
+        }
+
+        .product-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 40%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .product-card:hover .product-overlay {
+            opacity: 1;
+        }
+
+        .product-details {
+            transform: translateY(10px);
+            transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .product-card:hover .product-details {
+            transform: translateY(0);
+        }
+
+        .action-btn-effect {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn-effect:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body onclick="closeDropdowns(event)">
+
+    <div id="toast" class="brand-logo text-xs"></div>
+
+    <div id="global-overlay" class="overlay fixed inset-0 bg-black/80 z-[60]" onclick="closeAll()"></div>
+
+    <div id="auth-modal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-[400px] bg-zinc-950 z-[70] border border-zinc-800 p-8 flex flex-col">
+        
+        <button onclick="closeAll()" class="close-auth-btn" aria-label="Close">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+
+        <form id="login-form" onsubmit="handleAuth(event, 'login')">
+            <h3 class="brand-logo text-xl mb-6">Login</h3>
+            <input type="email" id="login-email" placeholder="EMAIL" class="auth-input status-bar" required />
+            <div class="password-container">
+                <input type="password" id="login-pass" placeholder="PASSWORD" class="auth-input status-bar" required />
+                <button type="button" class="toggle-password" onclick="togglePasswordVisibility('login-pass', this)">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12.a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                    </svg>
+                </button>
+            </div>
+            <div class="text-right mb-6">
+                <button type="button" onclick="toggleAuthMode('forgot')" class="status-bar text-zinc-500 hover:text-white transition">Forgot Password?</button>
+            </div>
+            <button type="submit" id="login-btn" class="w-full bg-white text-black py-4 brand-logo text-sm hover:bg-zinc-200 transition mb-4">Sign In</button>
+            <p class="status-bar text-zinc-500 text-center leading-loose">
+                Don't you have an account yet? <br />
+                <button type="button" onclick="toggleAuthMode('signup')" class="text-white underline mt-1">Create Account</button>
+            </p>
+        </form>
+
+        <form id="signup-form" class="hidden" onsubmit="handleAuth(event, 'signup')">
+            <h3 class="brand-logo text-xl mb-6">Sign Up</h3>
+            <input type="text" id="signup-name" placeholder="NAME" class="auth-input status-bar" required />
+            <input type="email" id="signup-email" placeholder="EMAIL" class="auth-input status-bar" required />
+            <div class="password-container">
+                <input type="password" id="signup-pass" placeholder="PASSWORD" class="auth-input status-bar" required />
+                <button type="button" class="toggle-password" onclick="togglePasswordVisibility('signup-pass', this)">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12.a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                    </svg>
+                </button>
+            </div>
+            <button type="submit" id="signup-btn" class="w-full bg-white text-black py-4 brand-logo text-sm hover:bg-zinc-200 transition mb-4">Register</button>
+            <p class="status-bar text-zinc-500 text-center leading-loose">
+                Already have an account? <br />
+                <button type="button" onclick="toggleAuthMode('login')" class="text-white underline mt-1">Login</button>
+            </p>
+        </form>
+
+        <form id="forgot-form" class="hidden text-center" onsubmit="mockReset(event)">
+            <h3 class="brand-logo text-xl mb-4 text-left">Reset Password</h3>
+            <p class="status-bar text-zinc-500 text-left mb-6 leading-relaxed">Enter your email and we'll send you a link to get back into your account.</p>
+            <input type="email" placeholder="EMAIL" class="auth-input status-bar" required />
+            <button type="submit" id="reset-btn" class="w-full bg-white text-black py-4 brand-logo text-sm hover:bg-zinc-200 transition mb-6">Send Reset Link</button>
+            <button type="button" onclick="toggleAuthMode('login')" class="status-bar text-zinc-500 hover:text-white transition underline">Back to Login</button>
+        </form>
+
+        <form id="edit-profile-form" class="hidden" onsubmit="handleProfileUpdate(event)">
+            <h3 class="brand-logo text-xl mb-6">Edit Profile</h3>
+            <!-- Added label for the nickname input -->
+            <label for="edit-name" class="block mb-2 text-xs font-semibold text-zinc-400">Nickname</label>
+            <input type="text" id="edit-name" placeholder="NEW NAME" class="auth-input status-bar" required />
+
+            <!-- New fields added here -->
+            <label for="edit-email" class="block mb-2 text-xs font-semibold text-zinc-400 mt-4">Email Address</label>
+            <input type="email" id="edit-email" placeholder="EMAIL ADDRESS" class="auth-input status-bar" required />
+
+            <label for="edit-phone" class="block mb-2 text-xs font-semibold text-zinc-400 mt-4">Phone Number</label>
+            <input type="tel" id="edit-phone" placeholder="PHONE NUMBER" class="auth-input status-bar" />
+
+            <label for="edit-street" class="block mb-2 text-xs font-semibold text-zinc-400 mt-4">Street Address</label>
+            <input type="text" id="edit-street" placeholder="STREET ADDRESS" class="auth-input status-bar" />
+
+            <label for="edit-brgy" class="block mb-2 text-xs font-semibold text-zinc-400 mt-4">Barangay</label>
+            <input type="text" id="edit-brgy" placeholder="BARANGAY" class="auth-input status-bar" />
+
+            <label for="edit-city" class="block mb-2 text-xs font-semibold text-zinc-400 mt-4">City</label>
+            <input type="text" id="edit-city" placeholder="CITY" class="auth-input status-bar" />
+
+            <label for="edit-zip" class="block mb-2 text-xs font-semibold text-zinc-400 mt-4">ZIP Code</label>
+            <input type="text" id="edit-zip" placeholder="ZIP CODE" class="auth-input status-bar" />
+
+            <button type="submit" id="update-profile-btn" class="w-full bg-white text-black py-4 brand-logo text-sm hover:bg-zinc-200 transition mb-4 mt-4">Update Name</button>
+            <button type="button" onclick="closeAll()" class="w-full status-bar text-zinc-500 hover:text-white transition">Cancel</button>
+        </form>
+
+        <form id="change-pass-form" class="hidden" onsubmit="handlePasswordUpdate(event)">
+            <h3 class="brand-logo text-xl mb-6">Change Password</h3>
+            <div class="password-container">
+                <input type="password" id="old-pass" placeholder="OLD PASSWORD" class="auth-input status-bar" required />
+                <button type="button" class="toggle-password" onclick="togglePasswordVisibility('old-pass', this)">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12.a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                </button>
+            </div>
+            <div class="password-container">
+                <input type="password" id="new-pass" placeholder="NEW PASSWORD" class="auth-input status-bar" required />
+                <button type="button" class="toggle-password" onclick="togglePasswordVisibility('new-pass', this)">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12.a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                </button>
+            </div>
+            <div class="password-container">
+                <input type="password" id="confirm-pass" placeholder="CONFIRM NEW PASSWORD" class="auth-input status-bar" required />
+                <button type="button" class="toggle-password" onclick="togglePasswordVisibility('confirm-pass', this)">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12.a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>
+                </button>
+            </div>
+            <button type="submit" id="update-pass-btn" class="w-full bg-white text-black py-4 brand-logo text-sm hover:bg-zinc-200 transition mb-4">Update Password</button>
+            <button type="button" onclick="closeAll()" class="w-full status-bar text-zinc-500 hover:text-white transition">Cancel</button>
+        </form>
+    </div>
+
+    <div id="cart-drawer" class="fixed top-0 right-0 h-full w-full md:w-[400px] bg-zinc-950 z-[70] border-l border-zinc-800 p-8 flex flex-col">
+        <div class="flex justify-between items-center mb-10">
+            <h3 class="brand-logo text-xl">Your Cart</h3>
+            <button onclick="toggleCart()" class="status-bar border border-zinc-700 px-4 py-2 hover:bg-white hover:text-black transition">Close</button>
+        </div>
+        <div class="flex-grow flex flex-col items-center justify-center text-zinc-500">
+            <p class="status-bar">Cart is currently empty</p>
+        </div>
+        <div class="border-t border-zinc-800 pt-6">
+            <div class="flex justify-between mb-4 status-bar">
+                <span>Subtotal</span>
+                <span>₱0.00</span>
+            </div>
+            <button class="w-full bg-white text-black py-4 brand-logo text-sm hover:bg-zinc-200 transition">Checkout</button>
+        </div>
+    </div>
+
+    <nav class="flex justify-between items-center p-6 sticky top-0 bg-black z-50 border-b border-zinc-800">
+        <div class="brand-logo text-2xl">
+            Pitas Worldwide<span class="text-sm align-top ml-0.5">™</span>
+        </div>
+        <div class="flex gap-2 items-center">
+            <div id="user-nav-area" class="relative">
+                <button onclick="openAuth()" class="border border-zinc-800 w-11 h-11 rounded-full hover:bg-zinc-800 transition active:scale-95 flex items-center justify-center" aria-label="Account">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                    </svg>
+                </button>
+            </div>
+            <button id="cart-btn" onclick="toggleCart()" class="hidden relative border border-white w-11 h-11 rounded-full hover:bg-white hover:text-black transition active:scale-95 flex items-center justify-center" aria-label="Cart">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                </svg>
+                <span id="cart-count" class="absolute top-0 right-0 bg-white text-black text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center text-center border border-black transform translate-x-1 -translate-y-1">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="relative h-[80vh] flex items-center justify-center bg-zinc-900 overflow-hidden">
+        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1200&q=80')] bg-cover bg-center opacity-40"></div>
+        <div class="absolute inset-0 hero-gradient"></div>
+        <div class="relative text-center w-full">
+            <div class="perspective-container mb-8">
+                <div id="draggable-logo">
+                    <svg class="logo-svg" version="1.0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800.000000 1800.000000" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <linearGradient id="chromeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#ffffff">
+                                    <animate attributeName="offset" values="-2; 1" dur="4s" repeatCount="indefinite" />
+                                </stop>
+                                <stop offset="50%" stop-color="#71717a">
+                                    <animate attributeName="offset" values="-1; 2" dur="4s" repeatCount="indefinite" />
+                                </stop>
+                                <stop offset="100%" stop-color="#ffffff">
+                                    <animate attributeName="offset" values="0; 3" dur="4s" repeatCount="indefinite" />
+                                </stop>
+                            </linearGradient>
+                        </defs>
+                        <g transform="translate(0.000000,1800.000000) scale(0.100000,-0.100000)" stroke="none">
+                            <path d="M8410 13781 c-392 -54 -689 -331 -791 -736 -32 -126 -34 -227 -34 -1550 0 -1386 2 -1419 39 -1545 106 -360 357 -598 701 -666 84 -17 1011 -19 2845 -16 l2735 5 118 42 c318 111 513 361 573 732 15 89 19 330 20 1341 0 1324 -1 1332 -55 1461 -116 278 -358 468 -672 529 -101 19 -5413 22 -5479 13 z m5350 -1951 l0 -1030 -2640 0 -2640 0 0 1030 0 1030 2640 0 2640 0 0 -1030 z"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+            <a href="#shop" class="nav-link bg-white text-black px-10 py-4 hover:bg-zinc-200 transition">ENTER SHOP</a>
+        </div>
+    </header>
+
+    <main id="shop" class="max-w-7xl mx-auto px-6 py-20 min-h-[50vh]">
+        <div id="admin-dashboard" class="hidden mb-20 p-8 border border-zinc-800 bg-zinc-950/50">
+            <div class="flex justify-between items-end mb-10 border-b border-zinc-800 pb-6">
+                <div>
+                    <h2 class="brand-logo text-3xl">Admin Console</h2>
+                    <p class="status-bar text-zinc-500 mt-2">Manage Pitas Worldwide Operations</p>
+                </div>
+                <div class="flex gap-8 text-right">
+                    <div>
+                        <p class="status-bar text-zinc-500 mb-1">Total Revenue</p>
+                        <p id="stat-revenue" class="brand-logo text-xl text-white">₱0.00</p>
+                    </div>
+                    <div>
+                        <p class="status-bar text-zinc-500 mb-1">Orders Processed</p>
+                        <p id="stat-orders" class="brand-logo text-xl text-white">0</p>
+                    </div>
+                    <div>
+                        <p class="status-bar text-zinc-500 mb-1">Registered Users</p>
+                        <p id="stat-users" class="brand-logo text-xl text-white">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-4 mb-8">
+                <button onclick="switchAdminTab('manage-users')" id="tab-manage-users" class="admin-tab active status-bar border border-zinc-800 px-6 py-3 hover:border-white transition">Manage Users</button>
+                <button onclick="switchAdminTab('order-logs')" id="tab-order-logs" class="admin-tab status-bar border border-zinc-800 px-6 py-3 hover:border-white transition">Order Logs</button>
+                <button onclick="switchAdminTab('inventory')" id="tab-inventory" class="admin-tab status-bar border border-zinc-800 px-6 py-3 hover:border-white transition">Inventory Management</button>
+                <button onclick="switchAdminTab('add-product')" id="tab-add-product" class="admin-tab status-bar border border-zinc-800 px-6 py-3 hover:border-white transition">Add New Product</button>
+            </div>
+
+            <div id="section-manage-users" class="admin-section active">
+                <div class="overflow-x-auto">
+                    <table class="w-full admin-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="section-order-logs" class="admin-section">
+                <div class="border border-zinc-800 p-20 text-center">
+                    <p class="status-bar text-zinc-500 italic">No orders recorded in the system yet.</p>
+                </div>
+            </div>
+
+            <div id="section-inventory" class="admin-section">
+                <div class="overflow-x-auto">
+                    <table class="w-full admin-table">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Product Name</th>
+                                <th>Price</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table-body">
+                            <tr>
+                                <td colspan="4" class="text-center text-zinc-600 py-10 status-bar">Inventory is empty</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="section-add-product" class="admin-section">
+                <form onsubmit="handleNewProduct(event)" class="max-w-lg">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-span-2">
+                            <label class="status-bar block mb-2">Product Name</label>
+                            <input type="text" id="prod-name" class="auth-input status-bar" required />
+                        </div>
+                        <div class="col-span-2">
+                            <label class="status-bar block mb-2">Price (₱)</label>
+                            <input type="number" id="prod-price" class="auth-input status-bar" required />
+                        </div>
+                        <div class="col-span-2">
+                            <label class="status-bar block mb-2">Product Image</label>
+                            <div class="file-upload-wrapper">
+                                <input type="file" id="prod-image-file" accept="image/*" class="hidden" onchange="updateFileLabel(this)" required />
+                                <label for="prod-image-file" id="file-label" class="status-bar cursor-pointer text-zinc-500 hover:text-white transition">
+                                    CLICK TO UPLOAD IMAGE
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="bg-white text-black px-10 py-4 brand-logo text-sm hover:bg-zinc-200 transition mt-4">Save Product</button>
+                </form>
+            </div>
+        </div>
+
+        <h2 class="brand-logo text-3xl mb-12">Featured Items</h2>
+        <div id="product-grid" class="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <div class="col-span-full border border-zinc-800 py-40 text-center">
+                <p class="status-bar text-zinc-500 italic">New items dropping soon</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="border-t border-zinc-800 py-12 px-6 text-center">
+        <p class="status-bar text-zinc-600">© Pitas Worldwide. All Rights Reserved.</p>
+    </footer>
+
+    <script>
+        // --- DATA PERSISTENCE ---
+        let currentUserEmail = null;
+        const getUsers = () => JSON.parse(localStorage.getItem('pitas_users')) || [];
+        const saveUsers = (users) => localStorage.setItem('pitas_users', JSON.stringify(users));
+        const getProducts = () => JSON.parse(localStorage.getItem('pitas_products')) || [];
+        const saveProducts = (prods) => localStorage.setItem('pitas_products', JSON.stringify(prods));
+
+        // --- LOGO ANIMATION ---
+        const logo = document.getElementById('draggable-logo');
+        let isDragging = false, lastX = 0, targetRotation = 0, currentRotation = 0;
+        const idleSpeed = 0.5, lerpFactor = 0.08; 
+
+        const startInteraction = (e) => { isDragging = true; lastX = e.touches ? e.touches[0].clientX : e.clientX; };
+        const doInteraction = (e) => {
+            if (!isDragging) return;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            targetRotation += (clientX - lastX) * 0.4; 
+            lastX = clientX;
+        };
+        const stopInteraction = () => { isDragging = false; };
+
+        function animate() {
+            targetRotation += idleSpeed;
+            currentRotation += (targetRotation - currentRotation) * lerpFactor;
+            logo.style.transform = `rotateY(${currentRotation}deg)`;
+            requestAnimationFrame(animate);
+        }
+        logo.addEventListener('mousedown', startInteraction);
+        window.addEventListener('mousemove', doInteraction);
+        window.addEventListener('mouseup', stopInteraction);
+        logo.addEventListener('touchstart', startInteraction);
+        window.addEventListener('touchmove', doInteraction, { passive: false });
+        window.addEventListener('touchend', stopInteraction);
+        animate();
+
+        // --- ADMIN UI LOGIC ---
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            document.getElementById(`section-${tabName}`).classList.add('active');
+
+            if(tabName === 'manage-users') refreshUserTable();
+            if(tabName === 'inventory') refreshInventoryTable();
+        }
+
+        function refreshAdminStats() {
+            const users = getUsers();
+            document.getElementById('stat-users').innerText = users.length;
+            document.getElementById('stat-orders').innerText = "0";
+            document.getElementById('stat-revenue').innerText = "₱0.00";
+        }
+
+        function updateFileLabel(input) {
+            const label = document.getElementById('file-label');
+            if (input.files && input.files[0]) {
+                label.innerText = input.files[0].name.toUpperCase();
+                label.classList.remove('text-zinc-500');
+                label.classList.add('text-white');
+            } else {
+                label.innerText = "CLICK TO UPLOAD IMAGE";
+            }
+        }
+
+        function handleNewProduct(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('prod-image-file');
+            const file = fileInput.files[0];
+
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const imageData = event.target.result;
+                    const prods = getProducts();
+                    const newProd = {
+                        id: Date.now(),
+                        name: document.getElementById('prod-name').value,
+                        price: document.getElementById('prod-price').value,
+                        image: imageData
+                    };
+                    prods.push(newProd);
+                    saveProducts(prods);
+                    showToast("PRODUCT ADDED TO INVENTORY");
+                    e.target.reset();
+                    document.getElementById('file-label').innerText = "CLICK TO UPLOAD IMAGE";
+                    switchAdminTab('inventory');
+                    renderProductGrid();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function refreshInventoryTable() {
+            const prods = getProducts();
+            const tableBody = document.getElementById('inventory-table-body');
+            if (prods.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-zinc-600 py-10 status-bar">Inventory is empty</td></tr>`;
+                return;
+            }
+            tableBody.innerHTML = prods.map(p => `
+                <tr>
+                    <td><img src="${p.image}" class="w-10 h-10 object-cover border border-zinc-800"></td>
+                    <td>${p.name}</td>
+                    <td>₱${parseFloat(p.price).toLocaleString()}</td>
+                    <td><button onclick="deleteProduct(${p.id})" class="text-red-500 hover:underline">REMOVE</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteProduct(id) {
+            let prods = getProducts();
+            prods = prods.filter(p => p.id !== id);
+            saveProducts(prods);
+            refreshInventoryTable();
+            renderProductGrid();
+            showToast("PRODUCT REMOVED");
+        }
+
+        function renderProductGrid() {
+            const prods = getProducts();
+            const grid = document.getElementById('product-grid');
+            if(prods.length === 0) {
+                grid.innerHTML = `<div class="col-span-full border border-zinc-800 py-40 text-center"><p class="status-bar text-zinc-500 italic">New items dropping soon</p></div>`;
+                return;
+            }
+            grid.innerHTML = prods.map(p => `
+                <div class="product-card group p-4">
+                    <div class="product-image-container aspect-[4/5] bg-zinc-900 border border-zinc-800 mb-6">
+                        <img src="${p.image}" class="product-image w-full h-full object-cover grayscale opacity-80 group-hover:opacity-100" />
+                        <div class="product-overlay"></div>
+                    </div>
+                    <div class="product-details relative z-10 flex justify-between items-end">
+                        <div class="space-y-1">
+                            <h3 class="brand-logo text-xs tracking-tighter opacity-60 group-hover:opacity-100 transition-opacity uppercase">${p.name}</h3>
+                            <p class="status-bar text-lg font-bold">₱${parseFloat(p.price).toLocaleString()}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="showToast('ORDERING ${p.name.toUpperCase()}...')" class="action-btn-effect status-bar text-[10px] bg-white text-black px-4 py-2 hover:bg-zinc-200 transition-all font-black">BUY</button>
+                            <button onclick="showToast('ADDED TO CART')" class="action-btn-effect status-bar text-[10px] bg-zinc-900 border border-zinc-800 text-white px-4 py-2 hover:bg-white hover:text-black transition-all font-black uppercase">CART</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- PASSWORD UTILS ---
+        function togglePasswordVisibility(id, btn) {
+            const input = document.getElementById(id);
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            btn.innerHTML = isPassword 
+                ? `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.822 7.822L21 21m-7.778-7.778-2.232-2.232m0 0a3 3 0 0 1 4.243 4.243m-4.243-4.243-4.243 4.243" /></svg>`
+                : `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12.a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>`;
+        }
+
+        function resetPasswordFields() {
+            const passInputs = document.querySelectorAll('input[type="password"], input[type="text"]');
+            passInputs.forEach(input => {
+                if (input.id.includes('pass')) {
+                    input.type = 'password';
+                    const btn = input.nextElementSibling;
+                    if (btn && btn.classList.contains('toggle-password')) {
+                        btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12.a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg>`;
+                    }
+                }
+            });
+        }
+
+        // --- UI UTILS ---
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('visible');
+            setTimeout(() => toast.classList.remove('visible'), 3000);
+        }
+
+        const cartDrawer = document.getElementById('cart-drawer');
+        const authModal = document.getElementById('auth-modal');
+        const globalOverlay = document.getElementById('global-overlay');
+        const userNavArea = document.getElementById('user-nav-area');
+        const cartBtn = document.getElementById('cart-btn');
+        const adminDashboard = document.getElementById('admin-dashboard');
+
+        function toggleCart() {
+            closeAuth();
+            cartDrawer.classList.toggle('open');
+            globalOverlay.classList.toggle('active');
+            document.body.style.overflow = cartDrawer.classList.contains('open') ? 'hidden' : '';
+        }
+
+        function openAuth() {
+            resetPasswordFields();
+            cartDrawer.classList.remove('open');
+            authModal.style.display = 'block';
+            setTimeout(() => authModal.style.opacity = '1', 10);
+            globalOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            toggleAuthMode('login');
+        }
+
+        function closeAuth() {
+            authModal.style.opacity = '0';
+            setTimeout(() => authModal.style.display = 'none', 300);
+        }
+
+        function closeAll() {
+            cartDrawer.classList.remove('open');
+            closeAuth();
+            globalOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function toggleAuthMode(mode) {
+            resetPasswordFields();
+            document.getElementById('login-form').classList.toggle('hidden', mode !== 'login');
+            document.getElementById('signup-form').classList.toggle('hidden', mode !== 'signup');
+            document.getElementById('forgot-form').classList.toggle('hidden', mode !== 'forgot');
+            document.getElementById('edit-profile-form').classList.toggle('hidden', mode !== 'edit');
+            document.getElementById('change-pass-form').classList.toggle('hidden', mode !== 'password');
+        }
+
+        function toggleDropdown(e) {
+            e.stopPropagation();
+            document.getElementById('profile-dropdown').classList.toggle('show');
+        }
+
+        function closeDropdowns(e) {
+            const drop = document.getElementById('profile-dropdown');
+            if (drop && !drop.contains(e.target)) drop.classList.remove('show');
+        }
+
+        function formatName(str) {
+            return str.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        }
+
+        // --- AUTH LOGIC ---
+        function handleAuth(event, type) {
+            event.preventDefault();
+            const btn = type === 'login' ? document.getElementById('login-btn') : document.getElementById('signup-btn');
+            const originalText = btn.innerHTML;
+            const users = getUsers();
+            
+            btn.disabled = true;
+            btn.innerHTML = `<span class="loading-spinner"></span>`;
+
+            setTimeout(() => {
+                if (type === 'signup') {
+                    const name = document.getElementById('signup-name').value;
+                    const email = document.getElementById('signup-email').value.toLowerCase();
+                    const pass = document.getElementById('signup-pass').value;
+
+                    if (users.find(u => u.email === email)) {
+                        showToast("ACCOUNT ALREADY EXISTS");
+                        btn.disabled = false; btn.innerHTML = originalText;
+                        return;
+                    }
+
+                    const role = (email === 'admin@pitas.com') ? 'admin' : 'user';
+                    users.push({ name, email, pass, role });
+                    saveUsers(users);
+                    currentUserEmail = email;
+                    finalizeLogin(name, role);
+                    showToast("ACCOUNT CREATED");
+
+                } else {
+                    const email = document.getElementById('login-email').value.toLowerCase();
+                    const pass = document.getElementById('login-pass').value;
+                    const user = users.find(u => u.email === email && u.pass === pass);
+
+                    if (user) {
+                        currentUserEmail = email;
+                        finalizeLogin(user.name, user.role);
+                        showToast("SUCCESSFULLY SIGNED IN");
+                    } else {
+                        showToast("INVALID LOGIN CREDENTIALS");
+                        btn.disabled = false; btn.innerHTML = originalText;
+                        return;
+                    }
+                }
+                
+                document.getElementById('login-form').reset();
+                document.getElementById('signup-form').reset();
+                closeAll();
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }, 800);
+        }
+
+        function finalizeLogin(name, role) {
+            const displayUser = formatName(name);
+            userNavArea.innerHTML = `
+                <div class="flex items-center gap-4 relative">
+                    <span class="status-bar user-greeting text-zinc-400">Hi, ${displayUser} ${role === 'admin' ? '<span class="text-[8px] border border-white px-1 ml-1">ADMIN</span>' : ''}</span>
+                    <button onclick="toggleDropdown(event)" class="border border-white w-11 h-11 rounded-full bg-white text-black transition active:scale-95 flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                        </svg>
+                    </button>
+                    <div id="profile-dropdown" class="status-bar">
+                        <button onclick="openEditProfile()" class="dropdown-item">EDIT PROFILE</button>
+                        <button onclick="openChangePassword()" class="dropdown-item">CHANGE PASSWORD</button>
+                        <button onclick="logout()" class="dropdown-item text-red-500 hover:text-red-600">LOGOUT</button>
+                    </div>
+                </div>
+            `;
+            cartBtn.classList.remove('hidden');
+
+            if (role === 'admin') {
+                adminDashboard.classList.remove('hidden');
+                refreshAdminStats();
+                refreshUserTable();
+                refreshInventoryTable();
+            } else {
+                adminDashboard.classList.add('hidden');
+            }
+        }
+
+        function logout() {
+            currentUserEmail = null;
+            userNavArea.innerHTML = `
+                <button onclick="openAuth()" class="border border-zinc-800 w-11 h-11 rounded-full hover:bg-zinc-800 transition active:scale-95 flex items-center justify-center" aria-label="Account">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                    </svg>
+                </button>`;
+            cartBtn.classList.add('hidden');
+            adminDashboard.classList.add('hidden');
+            showToast("LOGGED OUT");
+        }
+
+        function refreshUserTable() {
+            const users = getUsers();
+            const tableBody = document.getElementById('user-table-body');
+            const currentEmail = currentUserEmail;
+            tableBody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.name}</td>
+                    <td>${u.email}</td>
+                    <td><span class="px-2 py-1 bg-zinc-900 border border-zinc-800 rounded text-[8px]">${u.role || 'user'}</span></td>
+                    <td>
+                        ${u.email !== currentEmail ? 
+                            `<button onclick="deleteUser('${u.email}')" class="text-red-500 hover:underline">DELETE</button>` : 
+                            `<span class="text-zinc-600 italic">Self</span>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+            refreshAdminStats();
+        }
+
+        function deleteUser(email) {
+            if (confirm(`Are you sure you want to delete ${email}?`)) {
+                let users = getUsers();
+                users = users.filter(u => u.email !== email);
+                saveUsers(users);
+                refreshUserTable();
+                showToast("USER DELETED");
+            }
+        }
+
+        function openEditProfile() {
+            const user = getUsers().find(u => u.email === currentUserEmail);
+            if (!user) return;
+            document.getElementById('edit-name').value = user.name;
+            // Fill in new profile fields
+            document.getElementById('edit-email').value = user.email || '';
+            document.getElementById('edit-phone').value = user.phone || '';
+            document.getElementById('edit-street').value = user.street || '';
+            document.getElementById('edit-brgy').value = user.brgy || '';
+            document.getElementById('edit-city').value = user.city || '';
+            document.getElementById('edit-zip').value = user.zip || '';
+            openAuth();
+            toggleAuthMode('edit');
+        }
+
+        function openChangePassword() {
+            document.getElementById('change-pass-form').reset();
+            openAuth();
+            toggleAuthMode('password');
+        }
+
+        function handleProfileUpdate(e) {
+            e.preventDefault();
+            const newName = document.getElementById('edit-name').value;
+            const newEmail = document.getElementById('edit-email').value;
+            const newPhone = document.getElementById('edit-phone').value;
+            const newStreet = document.getElementById('edit-street').value;
+            const newBrgy = document.getElementById('edit-brgy').value;
+            const newCity = document.getElementById('edit-city').value;
+            const newZip = document.getElementById('edit-zip').value;
+
+            let users = getUsers();
+            const index = users.findIndex(u => u.email === currentUserEmail);
+            if (index !== -1) {
+                users[index].name = newName;
+                users[index].email = newEmail;
+                users[index].phone = newPhone;
+                users[index].street = newStreet;
+                users[index].brgy = newBrgy;
+                users[index].city = newCity;
+                users[index].zip = newZip;
+                saveUsers(users);
+                finalizeLogin(newName, users[index].role);
+                showToast("PROFILE UPDATED");
+                closeAll();
+            }
+        }
+
+        function handlePasswordUpdate(e) {
+            e.preventDefault();
+            const oldPass = document.getElementById('old-pass').value;
+            const newPass = document.getElementById('new-pass').value;
+            const confirmPass = document.getElementById('confirm-pass').value;
+            let users = getUsers();
+            const index = users.findIndex(u => u.email === currentUserEmail);
+            if (index !== -1) {
+                if (users[index].pass !== oldPass) {
+                    showToast("INCORRECT OLD PASSWORD");
+                    return;
+                }
+                if (newPass !== confirmPass) {
+                    showToast("PASSWORDS DO NOT MATCH");
+                    return;
+                }
+                users[index].pass = newPass;
+                saveUsers(users);
+                showToast("PASSWORD UPDATED SUCCESSFULLY");
+                closeAll();
+            }
+        }
+
+        function mockReset(event) {
+            event.preventDefault();
+            showToast("RESET LINK SENT");
+            toggleAuthMode('login');
+        }
+
+        window.onload = () => {
+            renderProductGrid();
+        };
+    </script>
+</body>
+</html>
